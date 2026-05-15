@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTS PCB Quiz - 5 Step Challenge</title>
+    <style>
+        :root { --ind-orange: #ff8c00; --ind-grey: #2b2b2b; --ind-steel: #8e8e8e; --ind-black: #121212; --ind-green: #2ecc71; }
+        body { background-color: var(--ind-black); color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        #narration-side { flex: 1; padding: 40px; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(rgba(18, 18, 18, 0.9), rgba(18, 18, 18, 0.9)), url('sfondo.jpg'); background-size: cover; border-right: 3px solid var(--ind-steel); z-index: 2; position: relative; }
+        #image-side { flex: 0 0 45%; background-color: #000; background-position: center; background-size: cover; border-left: 4px solid var(--ind-orange); transition: background-image 0.5s ease; }
+
+        #logo-container { position: absolute; top: 30px; left: 30px; }
+        #logo-container img { width: 200px; height: auto; filter: drop-shadow(0 0 8px rgba(255,140,0,0.4)); }
+        
+        h1 { color: var(--ind-orange); text-transform: uppercase; margin-top: 60px; border-left: 5px solid var(--ind-orange); padding-left: 15px; font-size: 1.5rem; }
+        
+        #progress-bar-container { width: 100%; height: 6px; background: var(--ind-grey); margin-bottom: 10px; border-radius: 3px; }
+        #progress-bar { height: 100%; background: var(--ind-orange); width: 0%; transition: width 0.4s ease; }
+        
+        #step-counter { color: var(--ind-orange); font-family: 'Courier New', monospace; font-size: 1.1rem; margin-bottom: 20px; }
+
+        #text { font-size: 1.2rem; line-height: 1.6; margin-bottom: 30px; background: rgba(0,0,0,0.8); padding: 25px; border-radius: 4px; border: 1px solid rgba(255,140,0,0.2); min-height: 80px; }
+        
+        .options-container { display: flex; flex-direction: column; gap: 12px; }
+        
+        button { background: var(--ind-grey); color: #fff; border: 1px solid var(--ind-steel); padding: 15px; cursor: pointer; text-align: left; transition: all 0.3s; font-family: 'Courier New', monospace; font-size: 1rem; }
+        button:hover { background: var(--ind-orange); color: #000; font-weight: bold; padding-left: 25px; }
+        
+        /* SCHERMATA FINALE */
+        #final-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; z-index: 999; background-size: cover; background-position: center;
+        }
+        #final-screen h2 { font-size: 3rem; text-shadow: 4px 4px 15px #000; margin: 20px; padding: 30px; background: rgba(0,0,0,0.75); width: 90%; border: 2px solid var(--ind-orange); }
+        #final-screen .score-box { font-size: 2rem; color: var(--ind-orange); background: #000; padding: 10px 30px; border: 2px solid var(--ind-orange); }
+
+        @media (max-width: 800px) { 
+            body { flex-direction: column; overflow-y: auto; } 
+            #image-side { display: none; } 
+            #narration-side { padding: 20px; width: 100%; }
+            #final-screen h2 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body onclick="document.getElementById('bgm').play()">
+
+<audio id="bgm" loop><source src="musica.mp3" type="audio/mpeg"></audio>
+
+<div id="narration-side">
+    <div id="logo-container"><img src="logo.jpg" alt="HTS Logo"></div>
+    <h1>HTS LINE CHALLENGE</h1>
+
+    <div id="ui-elements">
+        <div id="progress-bar-container"><div id="progress-bar"></div></div>
+        <div id="step-counter">DOMANDA: <span id="current-step">1</span> / 5</div>
+    </div>
+
+    <div id="text">Caricamento protocolli HTSPCB...</div>
+    <div id="options" class="options-container"></div>
+</div>
+
+<div id="image-side"></div>
+
+<div id="final-screen">
+    <h2 id="final-msg"></h2>
+    <div class="score-box" id="final-score"></div>
+    <br>
+    <button onclick="location.reload()" style="text-align: center; padding: 20px 40px; background: var(--ind-orange); color: #000; font-weight: bold;">RITENTA LA SFIDA</button>
+</div>
+
+
+<script>
+// Elenco immagini per lo sfondo casuale
+const existingImages = ["taglio.jpg", "foratura.jpg", "metallizzazione.jpg", "camera_gialla.jpg", "incisione.jpg", "elettrolitico.jpg", "aoi.jpg", "soldermask.jpg", "serigrafia.jpg", "finitura.jpg", "scoring.jpg", "test_finale.jpg"];
+const getRandomImg = () => existingImages[Math.floor(Math.random() * existingImages.length)];
+
+// Database completo delle 73 domande
+const allQuestions = [
+  {
+    "text": "1. A cosa serve il \"Carbon Treatment\" periodico del bagno di rame elettrolitico?",
+    "options": [
+      { "text": "A rimuovere i contaminanti organici e i sottoprodotti degli additivi.", "correct": true, "feedback": "Il carbone attivo filtra le impurità che renderebbero il rame fragile o opaco." },
+      { "text": "A indurire la superficie delle piste per resistere ai graffi meccanici.", "correct": false, "feedback": "Non stiamo temprando l'acciaio e non dobbiamo costruire armature medioevali!" },
+      { "text": "A stabilizzare il pH del bagno evitando la precipitazione dei sali.", "correct": false, "feedback": "Il pH si controlla con acido e basi, non con la polvere magica. A meno che tu non stia cercando di evocare il fantasma di Faraday…" }
+    ]
+  },
+  {
+    "text": "2. Qual è il rischio principale di un valore di \"Solder Mask Undercut\" troppo elevato?",
+    "options": [
+      { "text": "L'infiltrazione di chimica o stagno sotto la maschera durante le finiture.", "correct": true, "feedback": "Se la maschera si solleva dai bordi della pista, crea micro-tasche dove ristagnano acidi corrosivi" },
+      { "text": "La riduzione della velocità di raffreddamento del PCB dopo il forno.", "correct": false, "feedback": "Undercut... calore... ma che nesso c'è? Facciamo PCB o climatizzatori?" },
+      { "text": "Un aumento eccessivo della rigidità dielettrica tra piste vicine.", "correct": false, "feedback": "Più spazio vuoto sotto la maschera non aiuta l'isolamento, lo compromette! Hai appena creato un nido per lo sporco, dov’è lo spazzolone!" }
+    ]
+  },
+  {
+    "text": "3. Cosa indica il \"Copper Balance\" in un disegno di un pannello di produzione?",
+    "options": [
+      { "text": "La distribuzione uniforme delle aree di rame per evitare l'imbarcamento (warp).", "correct": true, "feedback": "Previene tensioni meccaniche durante i cicli termici" },
+      { "text": "Il peso esatto del rame che deve essere rimosso per recupero ecologico.", "correct": false, "feedback": "Cosa siamo, al centro riciclo metalli? Il bilanciamento serve a far uscire schede dritte, non a fare la lista della spesa per il rottamaio!" },
+      { "text": "Il rapporto tra il rame galvanico e il rame chimico depositato nei fori.", "correct": false, "feedback": "Quello è un rapporto di spessore! La tua scheda si sta piegando come un taco!" }
+    ]
+  },
+  {
+    "text": "4. Cosa si intende per \"Micro-via Filling\"?",
+    "options": [
+      { "text": "Il riempimento galvanico dei fori ciechi con rame solido.", "correct": true, "feedback": "Indispensabile per permettere il \"via-in-pad\" e migliorare la dissipazione termic." },
+      { "text": "L'uso di resina isolante per tappare i fori prima della serigrafia.", "correct": false, "feedback": "Quello è il \"plugging\". Se confondi il rame col tappo di plastica, i segnali elettrici dovranno imparare a saltare nel vuoto. Buona fortuna con la magia!" },
+      { "text": "La pulizia dei micro-fori dai residui.", "correct": false, "feedback": "Quello è il desmear! Non siamo una lavanderia!" }
+    ]
+  },
+  {
+    "text": "5. Cos'è il fenomeno del \"Wicking\" nei fori?",
+    "options": [
+      { "text": "La penetrazione del rame nelle fibre di vetro del laminato lungo le pareti del foro.", "correct": true, "feedback": "Può causare cortocircuiti latenti tra piste o layer diversi" },
+      { "text": "La fuoriuscita di inchiostro serigrafico all'interno dei fori metallizzati.", "correct": false, "feedback": "A meno che non ti trovi a Hogwarts l'inchiostro non risale, cola!" },
+      { "text": "L'aspirazione dei vapori di saldatura attraverso il foro durante l'assemblaggio.", "correct": false, "feedback": "Il PCB è nudo, non respira! Il wicking accade mesi prima della saldatura, eri in ferie?" }
+    ]
+  },
+  {
+    "text": "6. Perché si esegue il \"Baking\" dei pannelli prima della metallizzazione?",
+    "options": [
+      { "text": "Per eliminare l'umidità assorbita e ridurre lo stress meccanico del laminato.", "correct": true, "feedback": "Evita delaminazioni e migliora l'adesione dei processi chimici" },
+      { "text": "Per ammorbidire la resina e facilitare l'ingresso delle punte CNC.", "correct": false, "feedback": "Forare il burro non è la nostra missione!" },
+      { "text": "Per sterilizzare la superficie da batteri che mangiano il palladio.", "correct": false, "feedback": "Batteri mangia-palladio? Parlane con l’editore di Stephen King, potrebbe apprezzarlo!" }
+    ]
+  },
+  {
+    "text": "7. Cosa si intende per \"Break-out\" in un Anular Ring?",
+    "options": [
+      { "text": "Quando il foro è così decentrato da uscire parzialmente dal pad di rame.", "correct": true, "feedback": "Un difetto critico che riduce la sezione conduttiva e l'affidabilità" },
+      { "text": "L'interruzione della pista causata da un'eccessiva pressione della fresa.", "correct": false, "feedback": "Quello è un danno meccanico. Il breakout riguarda la precisione del \"centro\". Se non sai centrare un buco in un cerchio, non provare mai a giocare a freccette!" },
+      { "text": "La fuoriuscita di resina dai bordi del pannello durante la pressatura.", "correct": false, "feedback": "Quello si chiama \"flash\" o fuoriuscita. Non hai sbagliato solo la risposta ma persino il reparto!" }
+    ]
+  },
+  {
+    "text": "8. Qual è la funzione del \"Registration Bone\" nel multistrato?",
+    "options": [
+      { "text": "Un target di rame usato per allineare i layer interni durante la foratura X-ray.", "correct": true, "feedback": "Permette alla macchina di vedere dove sono i pad interni e centrare il foro" },
+      { "text": "Un rinforzo strutturale inserito negli angoli per evitare rotture.", "correct": false, "feedback": "Non siamo in ortopedia! Non mettiamo ossa nel PCB per non farlo rompere. Se la scheda cade, si rompe, rassegnati!" },
+      { "text": "Lo scarto di materiale che rimane tra due circuiti dopo lo scoring.", "correct": false, "feedback": "Quello si chiama nocciolo e non è l’osso delle ciliegie!" }
+    ]
+  },
+  {
+    "text": "9. Cosa indica il parametro \"Ionic Contamination\"?",
+    "options": [
+      { "text": "La quantità di residui chimici conduttivi rimasti sulla superficie dopo i lavaggi.", "correct": true, "feedback": "Se troppo alta, causa corrosione e cortocircuiti nel tempo" },
+      { "text": "Il numero di ioni d'oro che migrano verso il rame nel processo ENIG.", "correct": false, "feedback": "Quella è diffusione intermetallica! La contaminazione ionica è sporcizia, non un viaggio in calesse di metalli nobili!" },
+      { "text": "La carica statica accumulata dai pannelli durante il trasporto.", "correct": false, "feedback": "Quella è l'ESD. Spero tu non ti confonda mai tra un raddrizzatore ed una batteria… haia, che male!" }
+    ]
+  },
+  {
+    "text": "10. A cosa serve lo \"Stack-up\"?",
+    "options": [
+      { "text": "Per conoscere l'esatta sequenza di materiali e spessori che compongono il multistrato.", "correct": true, "feedback": "Indispensabile per il calcolo dell'impedenza e della stabilità termic." },
+      { "text": "Per calcolare il numero massimo di schede che si possono impilare.", "correct": false, "feedback": "Stack-up... impilare... il nesso è logico ma non stiamo giocando a Jenga!" },
+      { "text": "Per verificare la compatibilità dei software di progettazione tra cliente e fornitore.", "correct": false, "feedback": "I software parlano Gerber, mica Stack-up! Ti rimando a Windows 98!" }
+    ]
+  },
+  {
+    "text": "11. Cos'è lo \"Skip Drilling\"?",
+    "options": [
+      { "text": "“Saltare” la foratura di alcuni layer in un processo di blind via.", "correct": true, "feedback": "Tecnica per collegare ad esempio il layer 1 al layer 3 saltando il 2" },
+      { "text": "Un errore della CNC che dimentica di fare alcuni fori nel pannello.", "correct": false, "feedback": "La CNC non fa errori, se la macchina dimentica i fori, qualcuno non l’ha programmata!" },
+      { "text": "Saltare i diametri intermedi per risparmiare tempo.", "correct": false, "feedback": "“Dottore quel foro da 1.15mm l’ho fatto da 1.0mm che avevo fretta!” La senti la risposta vero?" }
+    ]
+  },
+  {
+    "text": "12. Cosa si intende per \"Etch-back\"?",
+    "options": [
+      { "text": "La rimozione controllata di resina per esporre meglio i bordi dei layer interni nei fori.", "correct": true, "feedback": "Garantisce una connessione elettrica a \"tre facce\" molto più robust." },
+      { "text": "Il ritorno dell'acido esausto nella vasca di rigenerazione.", "correct": false, "feedback": "Molto ecologico, ma non c'entra nulla con la qualità del foro!" },
+      { "text": "Un errore di incisione che mangia la pista tornando indietro dal pad.", "correct": false, "feedback": "Certo, facciamo PCB e ci mangiamo le piste. La corrente passa saltando?" }
+    ]
+  },
+  {
+    "text": "13. A cosa serve il test \"TDR\" (Time Domain Reflectometry)?",
+    "options": [
+      { "text": "A misurare con precisione l'impedenza delle piste ad alta velocità.", "correct": true, "feedback": "Invia un impulso e analizza la riflessione per trovare variazioni di impedenza." },
+      { "text": "A calcolare il tempo di vita residuo del PCB sotto stress.", "correct": false, "feedback": "Non abbiamo la palla di cristallo! Il TDR misura Ohm, non anni. Se vuoi sapere il futuro, vai dalla chiromante!" },
+      { "text": "A verificare se il segnale radio interferisce con la serigrafia.", "correct": false, "feedback": "Se il segnale radio parla con la vernice, abbiamo scoperto una nuova fisica. Chiama Stoccolma!" }
+    ]
+  },
+  {
+    "text": "14. Cosa significa \"Aspect Ratio 10:1\"?",
+    "options": [
+      { "text": "Che lo spessore del pannello è 10 volte superiore al diametro del foro.", "correct": true, "feedback": "Un valore alto che rende molto difficile la metallizzazione uniforme del foro" },
+      { "text": "Che il pannello contiene 10 circuiti buoni e 1 di scarto.", "correct": false, "feedback": "Aspect ratio parla di fori, per i circuiti scarti so che il responsabile della qualità ti sta cercando!" },
+      { "text": "Il rapporto tra la velocità di rotazione della punta e l'avanzamento.", "correct": false, "feedback": "Quelli sono i parametri di taglio (Feed & Speed). Se li confondi, le punte esploderanno come petardi a capodanno!" }
+    ]
+  },
+  {
+    "text": "15. Cos'è il \"Measling\"?",
+    "options": [
+      { "text": "La comparsa di piccoli punti bianchi nel laminato dovuti alla separazione delle fibre.", "correct": true, "feedback": "Un difetto strutturale causato spesso da shock termici o umidità" },
+      { "text": "Una malattia esantematica che colpisce gli operatori della camera gialla.", "correct": false, "feedback": "Il morbillo lascialo ai medici! Se vedi punti bianchi sulla scheda, preoccupati per il materiale, non per il termometro!" },
+      { "text": "Residui di calcare lasciati dall'acqua di lavaggio non demineralizzata.", "correct": false, "feedback": "L’acqua demineralizzata lascia residui di calcare… prendimi signore dei PCB, prendimi!" }
+    ]
+  },
+  {
+    "text": "16. Cosa si intende per \"Bow\" riferito alla planarità?",
+    "options": [
+      { "text": "Una curvatura cilindrica o sferica del pannello che poggia su quattro angoli.", "correct": true, "feedback": "Misurata in percentuale rispetto alla lunghezza del lato" },
+      { "text": "L'inchino che fa il tecnico quando entra il titolare in officina.", "correct": false, "feedback": "Se la scheda è ad arco, il montatore automatico la sputa fuori altro che inchini ti servono!" },
+      { "text": "La forma a mezzaluna delle piste in alta frequenza per evitare riflessioni.", "correct": false, "feedback": "Quelle sono curve controllate. Il \"Bow\" è un difetto di imbarcamento. Non nobilitare un errore chiamandolo \"design\"!" }
+    ]
+  },
+  {
+    "text": "17. Qual è la funzione del \"Thieving\" (rame di compensazione)?",
+    "options": [
+      { "text": "Aggiungere aree di rame isolate nelle zone vuote per uniformare la densità di corrente.", "correct": true, "feedback": "Serve a evitare che le piste isolate ricevano troppo rame (bruciatura in galvanica." },
+      { "text": "Un sistema antifurto per tracciare i pannelli di rame pregiato.", "correct": false, "feedback": "\"Thieving\" significa rubare la corrente, non derubare le persone! Pensi di essere Kevin McCallister?" },
+      { "text": "Rimuovere il rame in eccesso dai bordi per facilitare lo scoring.", "correct": false, "feedback": "Quello è il \"Copper-to-edge clearance\". Il Thieving aggiunge, non toglie. Hai invertito il + con il -, fortuna che non facciamo batterie!" }
+    ]
+  },
+  {
+    "text": "18. Cosa sono gli \"Slivers\"?",
+    "options": [
+      { "text": "Sottili frammenti di metallo che si staccano dai bordi delle piste e causano corti.", "correct": true, "feedback": "Causati spesso da un undercut eccessivo o da una finitura mal eseguita." },
+      { "text": "Piccoli pezzi di stagno avanzati nei pozzetti della macchina HAL.", "correct": false, "feedback": "Non stiamo mica montando mobili che ti avanza una vite!" },
+      { "text": "Un tipo di connettore a scatto molto rapido.", "correct": false, "feedback": "Esistono, ma qui parliamo di difetti di fabbricazione! Se confondi un pezzo di ferro vagante con un connettore sono molto preoccupato per la tua incolumità" }
+    ]
+  },
+  {
+    "text": "20. Perché un cliente dovrebbe chiederti il \"Tg\" del materiale?",
+    "options": [
+      { "text": "Per sapere a che temperatura la resina del PCB perde rigidità e inizia a espandersi drasticamente.", "correct": true, "feedback": "Vitale per i processi di saldatura Lead-Free che lavorano ad alte temperature" },
+      { "text": "Per calcolare il tempo di transito (Time-of-Go) della merce dalla Cina.", "correct": false, "feedback": "Tg... Time of Go... dopo questa è probabilmente che dalla Cina arrivino a piedi quei circuiti!”" },
+      { "text": "Per verificare la purezza del rame usato.", "correct": false, "feedback": "Ti sei inventato un termine tecnico che non esiste. Il Tg riguarda la plastica, non il metallo, ma apprezzo come l’hai buttata lì… a casaccio!" }
+    ]
+  },    
+  {
+    "text": "21. Cos'è la \"Peelable Mask\"?",
+    "options": [
+      { "text": "Un inchiostro protettivo temporaneo che si rimuove a mano dopo la saldatura ad onda.", "correct": true, "feedback": "Protegge fori o pad che non devono essere stagnati durante il processo del cliente" },
+      { "text": "Un difetto dove il Solder Mask si stacca come la pelle dopo una scottatura solare.", "correct": false, "feedback": "Quello si chiama peeling o delaminazione, ed è un fallimento totale. O volevi portarlo al mare?" },
+      { "text": "Una pellicola trasparente che serve a non graffiare il PCB durante il trasporto.", "correct": false, "feedback": "Quella è la pellicola protettiva da imballaggio. La maschera spellicolabile è chimica e va in forno. Se metti il pluriball in forno ci sono buone possibilità che tu veda Chewbacca!" }
+    ]
+  },
+  {
+    "text": "22. Cosa indica la specifica \"IPC-A-600\"?",
+    "options": [
+      { "text": "Lo standard internazionale per i criteri di accettabilità dei circuiti stampati nudi.", "correct": true, "feedback": "È la bibbia che dice cosa è scarto e cosa è accettabile" },
+      { "text": "La temperatura massima di fusione della lega di stagno-piombo.", "correct": false, "feedback": "Abbiamo mescolato fisica dei materiali con una normativa. Credo che qualcuno della IPC ti stia cercando, e non per darti un premio!" },
+      { "text": "Il codice fiscale del principale produttore di laminati al mondo.", "correct": false, "feedback": "Chiaramente! IL POTETENTE CIRCUITARO – ALFONSO 600!" }
+    ]
+  },
+  {
+    "text": "23. Cosa si intende per \"Castellated Holes\" (Half-vias)?",
+    "options": [
+      { "text": "Fori metallizzati tagliati a metà sul bordo del PCB per permettere la saldatura a montaggio superficiale su un'altra scheda.", "correct": true, "feedback": "Tipici dei moduli Wi-Fi o Bluetooth che si saldano come componenti" },
+      { "text": "Fori con una forma a castello medievale per migliorare l'incastro meccanico.", "correct": false, "feedback": "Ma certo, facciamo pure i merli e il ponte levatoio! Avanti la prossima domanda, sei Guelfo o Ghibellino?" },
+      { "text": "Fori che hanno subito una doppia metallizzazione per resistere agli urti.", "correct": false, "feedback": "L’amministrazione ti sta cercando per riavere indietro il suo rame." }
+    ]
+  },
+  {
+    "text": "24. Cos'è il \"Controlled Dielectric\" (Dielettrico controllato)?",
+    "options": [
+      { "text": "La garanzia che lo spessore dell'isolante tra i layer sia costante entro una tolleranza stretta.", "correct": true, "feedback": "Necessario per ottenere valori di impedenza precisi e stabili" },
+      { "text": "Un sistema di sicurezza che impedisce alle scintille di uscire dal circuito.", "correct": false, "feedback": "Perché fino a che le scintille sono interne siamo in una botte di ferro vero?" },
+      { "text": "Un materiale che cambia colore quando il PCB supera i 100 gradi.", "correct": false, "feedback": "Quella è una vernice termocromica, non un dielettrico. Hai confuso la trasmissione dati con un termometro da cucina!" }
+    ]
+  },
+  {
+    "text": "25. Cosa si intende per \"Z-Axis Conductive Adhesive\"?",
+    "options": [
+      { "text": "Una colla che conduce elettricità solo in verticale (asse Z) e isola in orizzontale.", "correct": true, "feedback": "Usata per collegare schermi LCD o membrane flessibili senza cortocircuitare i pad vicini" },
+      { "text": "Un adesivo che serve a incollare i PCB uno sopra l'altro per fare i cubi.", "correct": false, "feedback": "Ma quali cubi? Non stiamo giocando a Minecraft! La conduzione sull'asse Z serve a connettere, non a fare costruzioni creative!" },
+      { "text": "Una resina che espande verso l'alto quando viene scaldata per tappare i fori.", "correct": false, "feedback": "Se la resina si espande troppo, spacca tutto! L'adesivo conduttivo serve a far passare elettroni, non a fare il lievito per dolci!" }
+    ]
+  },
+  {
+    "text": "26. Qual è la tolleranza standard per il taglio dei pannelli?",
+    "options": [
+      { "text": "+ / - 0.1 mm", "correct": true, "feedback": "La tolleranza di 0.1 mm garantisce che il pannello sia compatibile con i sistemi di caricamento automatico e i pin di registro delle macchine successive." },
+      { "text": "Nessuna", "correct": false, "feedback": "Senza tolleranza il magazziniere decide le misure a sentimento. Buona fortuna!" },
+      { "text": "5 mm", "correct": false, "feedback": "5 mm? Stiamo costruendo un circuito o un mobile da giardino?" }
+    ]
+  },
+  {
+    "text": "27. Come si evita la delaminazione dei bordi?",
+    "options": [
+      { "text": "Lame affilate e velocità costante", "correct": true, "feedback": "Un taglio netto impedisce alle fibre di vetro di separarsi dalla resina, evitando infiltrazioni chimiche nei processi successivi." },
+      { "text": "Pressione manuale", "correct": false, "feedback": "Bordi sbeccati e schegge ovunque. Hai creato un'arma bianca, non un PCB." },
+      { "text": "Lubrificazione", "correct": false, "feedback": "A questo punto anche il rame ha perso fiducia nel processo." }
+    ]
+  },
+  {
+    "text": "28. Qual è l'umidità di stoccaggio ideale?",
+    "options": [
+      { "text": "Sotto il 50% UR", "correct": true, "feedback": "Mantenere l'FR4 asciutto evita l'assorbimento di umidità che causerebbe delaminazioni (effetto popcorn) durante la saldatura." },
+      { "text": "90% UR", "correct": false, "feedback": "In saldatura l'umidità esplode e il PCB si gonfia come un turista all you can eat." },
+      { "text": "Indifferente", "correct": false, "feedback": "L'FR4 è igroscopico. Se lo ignori, si curverà come una banana al sole. Produci circuiti o boomerang?" }
+    ]
+  },
+  {
+    "text": "29. Cosa significa FR4?",
+    "options": [
+      { "text": "Flame Retardant 4", "correct": true, "feedback": "Indica un materiale rinforzato con fibra di vetro ed epossidica che risponde allo standard di autoestinguenza UL94V-0." },
+      { "text": "Fiber 4", "correct": false, "feedback": "La sicurezza antincendio è un optional? Se l'ufficio brucia, sappiamo chi ringraziare." },
+      { "text": "Fast 4", "correct": false, "feedback": "Non è la marcia di un'auto. Ripassa la nomenclatura NEMA." }
+    ]
+  },
+  {
+    "text": "30. Come garantisci il registro dei fori?",
+    "options": [
+      { "text": "Pinning meccanico", "correct": true, "feedback": "L'uso di spine di registro assicura che il pacco di pannelli sia perfettamente allineato alle coordinate della macchina CNC." },
+      { "text": "A occhio", "correct": false, "feedback": "Hai centrato tutto tranne i pad. Hai prodotto un colino da tè molto costoso." },
+      { "text": "Velocità bassa", "correct": false, "feedback": "Andare piano non serve se il pannello balla il samba sul piano di lavoro." }
+    ]
+  },
+  {
+    "text": "31. Vita media di una punta da 0.3 mm?",
+    "options": [
+      { "text": "1500-2000 fori", "correct": true, "feedback": "Oltre questo limite l'usura della punta genera calore eccessivo e \"smear\", compromettendo la qualità del foro." },
+      { "text": "Finché dura", "correct": false, "feedback": "La punta si spezza e la macchina fora l'aria. 500 fori mancanti, useremo quelle schede come vele!" },
+      { "text": "10 fori", "correct": false, "feedback": "Con questi costi, l'azienda fallisce prima che tu finisca il turno." }
+    ]
+  },
+  {
+    "text": "32. Cos'è il Resin Smear?",
+    "options": [
+      { "text": "Resina fusa sulle pareti del foro", "correct": true, "feedback": "È causato dal calore della punta che fonde la resina, coprendo le facce dei layer interni e impedendo il contatto elettrico." },
+      { "text": "Un lubrificante", "correct": false, "feedback": "Magari! È colla fusa che isola i contatti. Silenzio radio totale." },
+      { "text": "Una fase di pulizia", "correct": false, "feedback": "Confondi il problema con la soluzione. Il Desmear pulisce, lo Smear sporca!" }
+    ]
+  },
+  {
+    "text": "33. Quale funzione ha l'Entry Sheet?",
+    "options": [
+      { "text": "Centraggio e scarico bave", "correct": true, "feedback": "L'entry sheet impedisce alla punta di deviare all'impatto e protegge la superficie superiore del rame dalle bave di foratura." },
+      { "text": "Per estetica", "correct": false, "feedback": "Deve fare colpo sulla foratrice?" },
+      { "text": "Dissipare il calore", "correct": false, "feedback": "Da quando facciamo anche radiatori?" }
+    ]
+  },
+  {
+    "text": "34. Quali sono i materiali per rendere i fori conduttivi?",
+    "options": [
+      { "text": "Palladio e Rame chimico", "correct": true, "feedback": "Il palladio si deposita sulle pareti non conduttive (vetronite) fungendo da catalizzatore per il successivo deposito di rame." },
+      { "text": "Vernice epossidica", "correct": false, "feedback": "Vernice? La vernice non conduce manco se la preghi in ginocchio." },
+      { "text": "Acqua demineralizzata", "correct": false, "feedback": "A meno che non sia acqua santa, non creerà mai continuità elettrica." }
+    ]
+  },
+  {
+    "text": "35. Quale ruolo ha il palladio?",
+    "options": [
+      { "text": "È un catalizzatore per il rame", "correct": true, "feedback": "Senza il \"seme\" di palladio, il rame chimico (electroless) non potrebbe precipitare sulle pareti del foro." },
+      { "text": "Pulisce i residui", "correct": false, "feedback": "Senza palladio il rame non sa dove aggrapparsi. Fori di plastica e zero segnale." },
+      { "text": "Riduce il diametro", "correct": false, "feedback": "Parliamo di spessori atomici, mica stiamo dando l'intonaco!" }
+    ]
+  },
+  {
+    "text": "36. Cosa fa la fase di desmear?",
+    "options": [
+      { "text": "Pulisce le pareti del foro", "correct": true, "feedback": "Rimuove chimicamente la resina fusa (smear) dalle pareti e dai bordi dei layer interni per garantire il contatto." },
+      { "text": "Lucida l'interno", "correct": false, "feedback": "Se lo lucidi a specchio, il rame scivola via. Ci serve rugosità!" },
+      { "text": "Applica crema", "correct": false, "feedback": "Il desmear è un processo mordente, non spalma creme idratanti." }
+    ]
+  },
+  {
+    "text": "37. Cosa monitori nel bagno?",
+    "options": [
+      { "text": "pH e concentrazione", "correct": true, "feedback": "L'equilibrio chimico è fondamentale per garantire che il rame si depositi in modo uniforme e con la giusta adesione." },
+      { "text": "Colore e odore", "correct": false, "feedback": "Se senti l'odore, i vapori ti hanno già fritto i neuroni." },
+      { "text": "Tempo", "correct": false, "feedback": "Il tempo non conta se la chimica è sbilanciata. Il foro resterà isolato." }
+    ]
+  },
+  {
+    "text": "38. Perché la luce è gialla?",
+    "options": [
+      { "text": "Perché non espone il dry-film", "correct": true, "feedback": "Il photoresist è sensibile agli UV e alle frequenze blu. La luce gialla permette di lavorare senza \"bruciare\" il materiale." },
+      { "text": "Risparmio", "correct": false, "feedback": "Il film polimerizza sotto i neon bianchi. Hai bruciato la produzione!" },
+      { "text": "Per comfort", "correct": false, "feedback": "Chiamarlo \"comfort\" è un eufemismo creativo. Lo spieghi tu agli operatori con il mal di testa?" }
+    ]
+  },
+  {
+    "text": "39. Cos'è il dry film?",
+    "options": [
+      { "text": "Photoresist polimerico", "correct": true, "feedback": "È una pellicola fotosensibile che, una volta esposta e sviluppata, protegge le aree di rame che vogliamo mantenere." },
+      { "text": "Carta di cotone al 100%", "correct": false, "feedback": "Lavori per Il Professore della Casa di Carta? Il nucleo anti-falsificazione sta venendo a prenderti!" },
+      { "text": "Colla vinilica", "correct": false, "feedback": "Capo e Muciaccia sono fieri di te. Io no!" }
+    ]
+  },
+  {
+    "text": "40. Qual è la temperatura di laminazione?",
+    "options": [
+      { "text": "Circa 100°C", "correct": true, "feedback": "Il calore ammorbidisce il polimero permettendogli di aderire perfettamente al rame micro-rugoso." },
+      { "text": "Si fa a freddo", "correct": false, "feedback": "I ghiaccioli si fanno a freddo... e presto ti manderò a venderli ai pinguini!" },
+      { "text": "500°C", "correct": false, "feedback": "Hai fuso il polimero e saldato i rulli in un unico blocco di inutilità." }
+    ]
+  },
+  {
+    "text": "41. Cosa controlli dopo lo sviluppo?",
+    "options": [
+      { "text": "La definizione delle piste", "correct": true, "feedback": "Verifichi che non ci siano residui di film (piedini) che causerebbero cortocircuiti dopo l'incisione." },
+      { "text": "Il Peso", "correct": false, "feedback": "Cosa vendiamo, bresaola? Se restano residui avrai cortocircuiti ovunque." },
+      { "text": "L'odore", "correct": false, "feedback": "Non siamo a una degustazione di vini, anche se penso che qualcuno un goccetto se lo sia già fatto!" }
+    ]
+  },
+  {
+    "text": "42. Cosa fai se c'è troppo under-cut?",
+    "options": [
+      { "text": "Aumenta velocità nastro", "correct": true, "feedback": "Riducendo il tempo di permanenza nell'acido, l'attacco laterale sotto il photoresist viene limitato." },
+      { "text": "Aumenta pressione", "correct": false, "feedback": "Più pressione = più erosione laterale. Hai cancellato le piste dalla faccia della terra. Tabula rasa." },
+      { "text": "Ci spruzzi dell'acqua", "correct": false, "feedback": "L'acqua diluisce solo la tua speranza di consegnare il lavoro in tempo." }
+    ]
+  },
+  {
+    "text": "43. Da cosa è composta la soluzione chimica per l’incisione?",
+    "options": [
+      { "text": "Cloruro Ferrico", "correct": true, "feedback": "È uno dei reagenti standard (acido o alcalino) per corrodere il rame non protetto dal resist." },
+      { "text": "Sapone allo zolfo", "correct": false, "feedback": "Il sapone pulisce, l'incisore mangia il metallo. Ma capisco che tu senta odore di zolfo!" },
+      { "text": "Alcool isopropilico", "correct": false, "feedback": "L’alcool usalo per dimenticare questo disastro a fine turno." }
+    ]
+  },
+  {
+    "text": "44. Cosa fa lo stripping?",
+    "options": [
+      { "text": "Rimuove photoresist", "correct": true, "feedback": "Una volta inciso il rame, il photoresist non serve più e deve essere rimosso per esporre il circuito finito." },
+      { "text": "Rimuove il rame", "correct": false, "feedback": "Se rimuovi il rame ora, ottieni un sottobicchiere minimalista di vetroresina." },
+      { "text": "Pulisce a fondo", "correct": false, "feedback": "Siamo in una pubblicità di detersivo per piatti?" }
+    ]
+  },
+  {
+    "text": "45. Cosa controlli a fine processo?",
+    "options": [
+      { "text": "Assenza di residui di rame e integrità delle piste", "correct": true, "feedback": "Verifichi che l'acido abbia fatto il suo dovere senza \"mangiare\" le piste troppo sottili." },
+      { "text": "Il colore", "correct": false, "feedback": "L'unico colore sarà rosso fuoco! E lo vedrà il cliente quando da quel PCB partiranno le fiamme!" },
+      { "text": "Il meteo", "correct": false, "feedback": "La chimica se ne frega se piove o c'è il sole. Guarda i pannelli!" }
+    ]
+  },
+  {
+    "text": "46. Qual è il parametro chiave del riporto elettrolitico?",
+    "options": [
+      { "text": "La densità di corrente", "correct": true, "feedback": "Regolare gli Ampere per decimetro quadrato garantisce un deposito di rame compatto, uniforme e lucido." },
+      { "text": "Volt fissi", "correct": false, "feedback": "Corrente fuori controllo = rame bruciato e poroso come una spugna marina." },
+      { "text": "Il tempo", "correct": false, "feedback": "Senza la giusta corrente puoi aspettare una settimana e non crescerà nulla." }
+    ]
+  },
+  {
+    "text": "47. Quale spessore di rame è lo standard?",
+    "options": [
+      { "text": "35 micron", "correct": true, "feedback": "È lo standard per garantire affidabilità in condizioni gravose e resistere agli stress termici di saldatura." },
+      { "text": "1 micron", "correct": false, "feedback": "Quello è lo spessore del ghiaccio su cui stai camminando." },
+      { "text": "1 mm", "correct": false, "feedback": "Siamo in una fucina a forgiare armature per crociati?" }
+    ]
+  },
+  {
+    "text": "48. Perché è necessaria l’agitazione del bagno durante il riporto elettrolitico?",
+    "options": [
+      { "text": "Uniformità dello spessore e corretto ricambio ionico", "correct": true, "feedback": "L'agitazione porta ioni \"freschi\" sulla superficie del pannello ed evita bolle di idrogeno nei fori." },
+      { "text": "La velocità", "correct": false, "feedback": "Senza agitazione il deposito diventa fragile come un castello di carte." },
+      { "text": "Il calore", "correct": false, "feedback": "Serve a muovere gli ioni, non a mescolare il minestrone!" }
+    ]
+  },
+  {
+    "text": "49. Qual è la funzione degli anodi?",
+    "options": [
+      { "text": "Fonte di rame e mantenimento dell’equilibrio ionico", "correct": true, "feedback": "Gli anodi di rame si sciolgono nel bagno per rimpiazzare il metallo che si deposita sui tuoi PCB." },
+      { "text": "Fungono da filtro", "correct": false, "feedback": "Se l'anodo filtra, il bagno si esaurisce e la produzione muore." },
+      { "text": "Fanno da saupporto", "correct": false, "feedback": "Gli anodi si sacrificano per la causa, non stanno lì a fare il tifo per te!" }
+    ]
+  },
+  {
+    "text": "50. Cosa cerca la AOI?",
+    "options": [
+      { "text": "Difetti ottici", "correct": true, "feedback": "La Automated Optical Inspection confronta l'immagine reale con i dati CAD cercando corti, interruzioni o strozzature." },
+      { "text": "Elettricità statica", "correct": false, "feedback": "L'AOI ha solo occhi. Se cerchi elettroni con la camera ti serve uno bravo." },
+      { "text": "Verifica il peso", "correct": false, "feedback": "Controlliamo le piste, non stiamo pesando la frutta al mercato." }
+    ]
+  },
+  {
+    "text": "51. Rispetto a cosa fa le verifiche la AOI?",
+    "options": [
+      { "text": "Dati Gerber", "correct": true, "feedback": "I file Gerber sono il riferimento matematico originale del progetto. La macchina non può sbagliare il confronto." },
+      { "text": "Alla memoria dell'operatore", "correct": false, "feedback": "La memoria umana è un colabrodo. Affidarsi al ricordo porta alla cassa integrazione." },
+      { "text": "A un disegno", "correct": false, "feedback": "Serve un file CAD vettoriale, non lo schizzo fatto sul tovagliolo del bar." }
+    ]
+  },
+  {
+    "text": "52. La AOI ha rilevato un corto, cosa fai?",
+    "options": [
+      { "text": "Verifica al microscopio ed eventuale rework", "correct": true, "feedback": "L'occhio umano conferma il difetto e, se possibile, si procede alla rimozione chirurgica del rame in eccesso." },
+      { "text": "Per uno solo lo ignoro", "correct": false, "feedback": "Ignorare un corto significa spedire una bomba a orologeria." },
+      { "text": "Lo pulisco con uno straccio", "correct": false, "feedback": "Il corto è rame residuo, non polvere. La pulizia non basta." }
+    ]
+  },
+  {
+    "text": "53. Qual è il limite della AOI?",
+    "options": [
+      { "text": "Eccesso di zelo e false chiamate", "correct": true, "feedback": "Spesso i riflessi del rame vengono scambiati per difetti (pseudo-errori), richiedendo la verifica manuale." },
+      { "text": "Nessuno", "correct": false, "feedback": "Non ha la vista a raggi X. Non è Superman, è solo una camera costosa." },
+      { "text": "Velocità", "correct": false, "feedback": "Il limite è distinguere un difetto fatale da un riflesso. Non è così semplice." }
+    ]
+  },
+  {
+    "text": "54. A cosa serve il soldermask?",
+    "options": [
+      { "text": "Protezione e isolamento", "correct": true, "feedback": "Impedisce l'ossidazione del rame e previene i ponti di stagno tra i pad durante la saldatura dei componenti." },
+      { "text": "Per estetica", "correct": false, "feedback": "Senza maschera i ponti di stagno uniranno tutto. Il verde non è per le pareti della tua cucina." },
+      { "text": "Per dare spessore", "correct": false, "feedback": "Lo scopo è isolare. Lo spessore è solo una conseguenza fisica." }
+    ]
+  },
+  {
+    "text": "55. Come avviene la polimerizzazione del soldermask?",
+    "options": [
+      { "text": "Attraverso forni UV", "correct": true, "feedback": "Come per il dry film, l'inchiostro fotosensibile indurisce solo dove viene colpito dalla radiazione ultravioletta." },
+      { "text": "Aria", "correct": false, "feedback": "Puoi aspettare un secolo, rimarrà una melma appiccicosa." },
+      { "text": "Luce", "correct": false, "feedback": "Serve una lunghezza d'onda specifica, non basta la torcia del cellulare." }
+    ]
+  },
+  {
+    "text": "56. Qual è lo spessore ideale del soldermask?",
+    "options": [
+      { "text": "20 micron", "correct": true, "feedback": "Uno spessore sufficiente per coprire gli spigoli delle piste senza creare scalini eccessivi che ostacolano il montaggio." },
+      { "text": "1 mm", "correct": false, "feedback": "Troppo alto! I componenti galleggeranno senza toccare i pad. Hai creato un materasso." },
+      { "text": "0.05 µm", "correct": false, "feedback": "Non ti resta che affidarti alla provvidenza." }
+    ]
+  },
+  {
+    "text": "57. Di che colore deve essere il soldermask?",
+    "options": [
+      { "text": "Verde è lo standard", "correct": true, "feedback": "Il verde offre il miglior contrasto per l'ispezione ottica ed è il pigmento più performante tecnicamente." },
+      { "text": "Rosso", "correct": true, "feedback": "Corretta (alternativa valid. Sebbene il verde sia lo standard, il rosso è un'alternativa comune per motivi estetici o di branding." },
+      { "text": "Amaranto", "correct": false, "feedback": "Il colore è estetica, ma se scegli l'amaranto il cliente ti guarderà molto male." }
+    ]
+  },
+  {
+    "text": "58. A cosa serve la serigrafia?",
+    "options": [
+      { "text": "Al posizionamento dei componenti", "correct": true, "feedback": "Fornisce le legende (Silk-screen) necessarie per identificare i componenti, la polarità e i loghi aziendali." },
+      { "text": "Come conduttore", "correct": false, "feedback": "È inchiostro isolante. Se conduce, sei in un universo parallelo." },
+      { "text": "Per scriverci le note", "correct": false, "feedback": "Utile per i messaggini, ma serve a non montare i chip al contrario." }
+    ]
+  },
+  {
+    "text": "59. Come aderisce la serigrafia?",
+    "options": [
+      { "text": "Tramite cottura", "correct": true, "feedback": "La cottura finale in forno stabilizza l'inchiostro rendendolo resistente ai solventi di lavaggio dei circuiti." },
+      { "text": "Non serve nulla", "correct": false, "feedback": "Fantastico, il cliente riceverà un puzzle senza istruzioni." },
+      { "text": "Con una soluzione a base di acqua e resina", "correct": false, "feedback": "Stiamo restaurando un Luigi XIV?" }
+    ]
+  },
+  {
+    "text": "60. Con quale metodo si stende la serigrafia?",
+    "options": [
+      { "text": "Inkjet o Telaio", "correct": true, "feedback": "La stampa digitale (inkjet) è ormai lo standard per velocità e precisione, ma il telaio resiste per grandi volumi." },
+      { "text": "A mano", "correct": false, "feedback": "Scrittura a mano? Cosa sei, un monaco amanuense?" },
+      { "text": "Con il laser", "correct": false, "feedback": "E chi sei il Dottor Male? Il laser incide, la stampa è un deposito." }
+    ]
+  },
+  {
+    "text": "61. Di che colore è la serigrafia?",
+    "options": [
+      { "text": "Bianco tipico", "correct": true, "feedback": "Il bianco offre la massima leggibilità sopra il soldermask verde." },
+      { "text": "Oro", "correct": false, "feedback": "Sì, mettiamoci anche i brillantini. È elettronica, non alta moda." },
+      { "text": "Nero", "correct": false, "feedback": "Possibile, ma si usa se il fondo è chiaro. Il bianco resta il re." }
+    ]
+  },
+  {
+    "text": "62. In quale caso si preferisce l'ENIG?",
+    "options": [
+      { "text": "Planarità BGA", "correct": true, "feedback": "L'oro chimico (Electroless Nickel Immersion Gold) offre una superficie perfettamente piatta, ideale per i micro-BGA." },
+      { "text": "Per risparmiare", "correct": false, "feedback": "L'oro costa una fortuna. Se vuoi risparmiare così la contabilità ti cercherà con i forconi." },
+      { "text": "Per bellezza", "correct": false, "feedback": "Già che ci siamo gli mettiamo anche un bel orologio di lusso?" }
+    ]
+  },
+  {
+    "text": "63. Quale materiale si deposita con la HAL?",
+    "options": [
+      { "text": "Stagno fuso", "correct": true, "feedback": "La Hot Air Leveling consiste nell'immergere la scheda nello stagno fuso e livellarla con getti d'aria calda." },
+      { "text": "La vernice", "correct": false, "feedback": "Vernice sui pad? Trasformi un circuito in plastica inerte. Impossibile saldare." },
+      { "text": "Il piombo", "correct": false, "feedback": "Se non sei un medico o un militare rimani dove sei, stanno arrivando dei tizi!" }
+    ]
+  },
+  {
+    "text": "64. Cos'è OSP?",
+    "options": [
+      { "text": "Protezione organica", "correct": true, "feedback": "L'Organic Solderability Preservative è un film sottilissimo che protegge il rame finché non viene saldato." },
+      { "text": "Oro elettrolitico", "correct": false, "feedback": "L'OSP decade. Se pensi sia oro, rimarrai deluso quando i pad diventeranno neri in due giorni." },
+      { "text": "Una pasta", "correct": false, "feedback": "È un film chimico trasparente, non la pasta del capitano." }
+    ]
+  },
+  {
+    "text": "65. Qual è lo spessore ideale di oro chimico?",
+    "options": [
+      { "text": "0.05 micron", "correct": true, "feedback": "Uno strato minimo basta a proteggere il nichel sottostante dall'ossidazione senza compromettere la saldatura." },
+      { "text": "1 mm", "correct": false, "feedback": "Ecco per cosa ti servivano i soldi della Casa di Carta!" },
+      { "text": "Quanto capita", "correct": false, "feedback": "E quando capita sarà la risposta del cliente quando dovrà pagare!" }
+    ]
+  },
+  {
+    "text": "66. Quanto deve essere profondo lo scoring?",
+    "options": [
+      { "text": "Profondità 1/3", "correct": true, "feedback": "Lasciare un terzo del materiale centrale garantisce stabilità al pannello e facilità di separazione finale." },
+      { "text": "Profondità (totale)", "correct": false, "feedback": "Pioggia di coriandoli di vetronite, buon carnevale!" },
+      { "text": "Molto leggero", "correct": false, "feedback": "L'operatore dovrà usare una sega circolare per separare i PCB e poi verrà a cercarti." }
+    ]
+  },
+  {
+    "text": "67. Perché spesso si preferisce lo scoring  alla fresatura?",
+    "options": [
+      { "text": "Risparmio di tempo e materiale", "correct": true, "feedback": "Lo scoring è molto più veloce e permette di affiancare i PCB senza sprecare il materiale tra uno e l'altro." },
+      { "text": "Per spezzare i pannelli a mano", "correct": false, "feedback": "Si fa, ma è da macellai. La fibra si stressa e le piste crepano." },
+      { "text": "Per evitare risalite", "correct": false, "feedback": "Può capitare, ma non è il motivo economico principale." }
+    ]
+  },
+  {
+    "text": "68. Cosa sono i Testimoni quando si parla di fresatura?",
+    "options": [
+      { "text": "Punti di tenuta", "correct": true, "feedback": "Sono piccoli ponticelli di materiale che tengono il PCB attaccato alla cornice durante la lavorazione." },
+      { "text": "Gli ispettori", "correct": false, "feedback": "E hai il diritto di rimanere in silenzio... tutto verrà usato contro di te!" },
+      { "text": "Dei buchi", "correct": false, "feedback": "A sentir dire buchi in una fabbrica di PCB rischi il linciaggio." }
+    ]
+  },
+  {
+    "text": "69. Qual è la precisione dello scoring?",
+    "options": [
+      { "text": "+/- 0.2 mm", "correct": true, "feedback": "È la tolleranza meccanica tipica delle lame circolari sincronizzate sopra e sotto il pannello." },
+      { "text": "1 cm", "correct": false, "feedback": "Con un centimetro di errore non entra in una scatola da scarpe. Mai pensato di produrre zoccoli?" },
+      { "text": "Zero", "correct": false, "feedback": "L'errore zero non esiste. Accetta i limiti della fisica." }
+    ]
+  },
+  {
+    "text": "70. Perché scegliere il test Flying Probe?",
+    "options": [
+      { "text": "Non implica costi per creare una maschera di test", "correct": true, "feedback": "Le sonde mobili sono ideali per prototipi e piccoli lotti perché non richiedono attrezzature dedicate." },
+      { "text": "Per controllare il colore", "correct": false, "feedback": "La scheda è verde, ma elettricamente morta. Hai spedito un fermacarte." },
+      { "text": "Per verificare il peso", "correct": false, "feedback": "Se gli elettroni pesano troppo li mettiamo a dieta? È un test elettrico!" }
+    ]
+  },
+  {
+    "text": "71. Perché usare un letto d'aghi per il test?",
+    "options": [
+      { "text": "È molto più veloce rispetto a Flying Probe", "correct": true, "feedback": "Testando tutti i punti contemporaneamente, è la scelta obbligata per la produzione di massa." },
+      { "text": "Per non appoggiare i PCB sul piano", "correct": false, "feedback": "Certo, è un fachiro indiano, così sta comodo mentre lo fulmini!" },
+      { "text": "Per l'ispezione", "correct": false, "feedback": "L'ispezione è ottica. Qui parliamo di contatto fisico violento." }
+    ]
+  },
+  {
+    "text": "72. Un circuito non passa il test cosa fai?",
+    "options": [
+      { "text": "Lo segnalo, forse potrà essere riparato", "correct": true, "feedback": "L'affidabilità si basa sulla certezza del prodotto, ma un circuito non sempre è da buttare." },
+      { "text": "Lo spedisco, lo riparerà il cliente", "correct": false, "feedback": "Il cliente se ne accorge quando la macchina da un milione non parte e manderà dei tizi a cercarti!" },
+      { "text": "Identifico X-OUT", "correct": false, "feedback": "Valida solo se il contratto lo prevede. Non barare sui pannelli!" }
+    ]
+  },
+  {
+    "text": "73. Il test segnala un corto?",
+    "options": [
+      { "text": "Lo segno con un bollino rosso, il controllo finale verificherà se può rimuoverlo o meno", "correct": true, "feedback": "La marcatura permette un'analisi post-test per capire se il difetto è riparabile o definitivo." },
+      { "text": "Un corto solo non è un grosso problema", "correct": false, "feedback": "Il corto è interno. Il cliente monterà componenti costosi e tu pagherai il danno." },
+      { "text": "Spero si stacchi", "correct": false, "feedback": "Certo. Magari matura e cade..." }
+    ]
+  },
+];
+
+// Funzione per mescolare l'array (Fisher-Yates)
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+// Selezione 5 domande casuali dal pool di 73
+shuffle(allQuestions);
+const quizQuestions = allQuestions.slice(0, 5);
+
+let currentStep = 0;
+let correctAnswersCount = 0;
+
+const textEl = document.getElementById('text');
+const optsEl = document.getElementById('options');
+const imgSide = document.getElementById('image-side');
+const progBar = document.getElementById('progress-bar');
+const stepCounter = document.getElementById('current-step');
+
+function renderQuiz() {
+    if (currentStep >= 5) {
+        showFinalResult();
+        return;
+    }
+
+    const q = quizQuestions[currentStep];
+    
+    // Cambia immagine casuale ad ogni domanda
+    imgSide.style.backgroundImage = `url('${getRandomImg()}')`;
+    
+    // Testo domanda e progresso
+    textEl.innerText = q.text;
+    stepCounter.innerText = (currentStep + 1);
+    progBar.style.width = ((currentStep + 1) / 5 * 100) + "%";
+    
+    // Generazione opzioni mescolate
+    optsEl.innerHTML = '';
+    const currentOptions = [...q.options];
+    shuffle(currentOptions);
+    
+    currentOptions.forEach(o => {
+        const b = document.createElement('button');
+        b.innerText = o.text;
+        b.onclick = () => {
+            // Mostra feedback immediato
+            const correctOption = q.options.find(opt => opt.correct);
+
+textEl.innerHTML = `
+    <span style="color:${o.correct ? 'var(--ind-green)' : '#ff4444'}">
+        ${o.feedback}
+    </span>
+    ${
+        !o.correct
+        ? `<br><br><span style="
+                color:var(--ind-green);
+                font-size:0.85rem;
+                opacity:0.9;
+                display:block;
+                margin-top:8px;
+           ">
+            Risposta corretta: ${correctOption.text}
+           </span>`
+        : ''
+    }
+`;
+            
+            // Incrementa punteggio se corretto
+            if (o.correct) correctAnswersCount++;
+
+            // Pulsante per andare avanti (senza blocchi Morte/Retry)
+            optsEl.innerHTML = `<button id="next-btn" style="background:var(--ind-orange); color:#000; font-weight:bold; width:100%; cursor:pointer;">AVANTI ALLA PROSSIMA DOMANDA >></button>`;
+            
+            document.getElementById('next-btn').onclick = () => {
+                currentStep++;
+                renderQuiz();
+            };
+        };
+        optsEl.appendChild(b);
+    });
+}
+
+function showFinalResult() {
+    const finalScreen = document.getElementById('final-screen');
+    const finalMsg = document.getElementById('final-msg');
+    const finalScore = document.getElementById('final-score');
+    
+    finalScreen.style.display = 'flex';
+    finalScore.innerText = `Hai risposto correttamente a ${correctAnswersCount} domande su 5`;
+
+    if (correctAnswersCount === 5) {
+        finalMsg.innerText = "ECCOLO L'ANGELO DEI PCB! PERFEZIONE ASSOLUTA.";
+        finalScreen.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('inchino.jpg')";
+    } else if (correctAnswersCount >= 3) {
+        finalMsg.innerText = "OTTIMO, MA DEVI SPORCARTI ANCORA UN PO' IN PRODUZIONE!";
+        finalScreen.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('soddisfatto.jpg')";
+    } else if (correctAnswersCount >= 1) {
+        finalMsg.innerText = "NON MALE PER UN APPRENDISTA DAI... PERCHÈ SEI UN APPRENDISTA, VERO?";
+        finalScreen.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('perplesso.jpg')";
+    } else {
+        finalMsg.innerText = "PERFETTO, HAI APPENA FATTO PIANGERE DEI TECNICI!";
+        finalScreen.style.backgroundImage = "linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('facepalm.jpg')";
+    }
+}
+
+// Avvio
+renderQuiz();
+</script>
+</body>
+</html>
